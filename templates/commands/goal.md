@@ -1,6 +1,6 @@
 ---
 name: "opengoal:goal"
-description: "Project goal (GOAL.md) management (init|breakdown|checkpoint|suspend|resume|archive|land)"
+description: "Project goal (GOAL.md) management (init|breakdown|checkpoint|suspend|resume|archive)"
 category: Workflow
 tags: [workflow, opengoal, goal]
 ---
@@ -15,14 +15,10 @@ Manages `$DocsDir/GOAL.md`.
 - (command entry, `opengoal-flow`'s own text visible) => do not re-read it.
 - Visible means the skill's text itself, as read or injected — remembering its rules, or a summary that mentions them, is not visible.
 - GOAL.md is the single source of truth for the current goal's state.
-- Never overwrite GOAL.md — a second goal while one is active goes through the four options in `### init (active goal present)` (worktree / suspend / archive / cancel); none of them overwrites.
+- Never overwrite GOAL.md.
 - Preserve existing check states when updating tasks.
 - Task numbers use hierarchical dot notation: `1.`, `1.1.`, `1.2.1.` — numbers are part of the checklist text, no separate id field.
 - (`subgoal init`, the derived slug matches `$DocsDir/suspended/<slug>/` or the active goal's `id`) => refuse outright and ask for a different description — never offer to overwrite; a dangling `→ subgoal: <slug>` pointer task is not a collision (an interrupted `init` must stay re-runnable), and `$DocsDir/archive/` is deliberately not checked because `archive`'s `-<N>` directory rule makes an archived slug safe to reuse.
-- (`land`, the merge reports a conflict) => abort the merge and report the conflicting files — never edit conflict hunks on your own; which side wins is the user's call.
-- (`archive` or `land` running inside a worktree, per `### Worktree Detection`) => never modify the main checkout's working tree except through `land`'s own `git -C <main-root> merge` and its `--abort` — merge timing across worktrees belongs to the user.
-- Never commit the user's work — `archive` and `land` stage and commit nothing of it (the merge commit `land` creates is the only commit `land` makes); when and how work is committed follows the project's own rules. The single exception is the path-limited parking commit in `#### init in a new worktree`, made only after its confirmation.
-- One worktree holds one goal — inside a worktree only that goal and its sub-goals run; `init`, `suspend` and `resume` as user-invoked subcommands are refused there (the `subgoal` verbs still compose those procedures freely).
 
 > When Constraints conflict with any other instruction, Constraints win.
 
@@ -32,10 +28,6 @@ Manages `$DocsDir/GOAL.md`.
 
 `/$CommandPrefix:goal subgoal <verb> [args]` — sub-goal lifecycle (`init` | `pause` | `switch`, or no verb to list).
 
-`/$CommandPrefix:goal init --worktree <goal description>` — start the goal in its own git worktree, whether or not another goal is active.
-
-`/$CommandPrefix:goal land [<id>]` — merge a finished worktree goal into the base branch (runnable from any session).
-
 `/$CommandPrefix:goal <goal description>` — shorthand for `init` with that content.
 
 ## Subcommand Dispatch
@@ -43,10 +35,9 @@ Manages `$DocsDir/GOAL.md`.
 - (no subcommand given, `$DocsDir/GOAL.md` absent) => run init
 - (no subcommand given, `$DocsDir/GOAL.md` exists) => prompt the user to choose
 - (args = init, `$DocsDir/GOAL.md` has `parent:`) => refuse: "A sub-goal is active — nest another with `/$CommandPrefix:goal subgoal init`, or park this one with `/$CommandPrefix:goal subgoal pause` before starting a new top-level goal."
-- (args = init, with or without `--worktree`, no `parent:`) => see Subcommands: init — `--worktree` is a flag, never part of the goal description
+- (args = init, no `parent:`) => see Subcommands: init
 - (args = breakdown) => see Subcommands: breakdown
 - (args = checkpoint) => see Subcommands: checkpoint
-- (args = suspend or resume, this session is inside a worktree per `### Worktree Detection`) => refuse: "A worktree holds one goal. Parking or resuming goals happens in the main checkout — here, finish this goal (`/$CommandPrefix:goal archive`, then `/$CommandPrefix:goal land`) or use `/$CommandPrefix:goal subgoal`." — a goal suspended here would ride the branch into the base branch as a stray parked goal
 - (args = suspend, `$DocsDir/GOAL.md` absent) => stop: "No active GOAL to suspend."
 - (args = suspend, `$DocsDir/GOAL.md` has `parent:`) => refuse: "A sub-goal is active — `/$CommandPrefix:goal subgoal pause` parks it and returns to the parent; to park everything, `/$CommandPrefix:goal subgoal pause` then `/$CommandPrefix:goal suspend`."
 - (args = suspend, GOAL.md exists without `parent:`) => see Subcommands: suspend
@@ -54,13 +45,12 @@ Manages `$DocsDir/GOAL.md`.
 - (args = subgoal) => see Subcommands: subgoal
 - (args = archive, `$DocsDir/GOAL.md` absent) => stop: "No active GOAL to archive."
 - (args = archive, GOAL.md exists) => see Subcommands: archive
-- (args = land) => see Subcommands: land — it resolves its own target and needs no active GOAL.md
 - (args are free-text goal content — multi-word or quoted, not a subcommand keyword — and `$DocsDir/GOAL.md` has `parent:`) => refuse with the same message as `args = init` — free text runs init
 - (args are free-text goal content — multi-word or quoted, not a subcommand keyword — and no `parent:`) => run init with that content
 - (otherwise) => report unknown subcommand and list available subcommands
 
 `subgoal` is a subcommand keyword — it never falls through to the free-text init path.
-These guards — and `init`'s own routing block — bind `/$CommandPrefix:goal suspend`, `/$CommandPrefix:goal resume` and `/$CommandPrefix:goal init` as user-invoked subcommands only. They do not apply to the `suspend` / `resume` / `init` procedures performed from inside a `subgoal` verb, which are compositions, not dispatches.
+These guards bind `/$CommandPrefix:goal suspend` and `/$CommandPrefix:goal init` as user-invoked subcommands only. They do not apply to the `suspend` / `init` procedures performed from inside a `subgoal` verb, which are compositions, not dispatches.
 
 # Subcommands
 
@@ -68,17 +58,10 @@ These guards — and `init`'s own routing block — bind `/$CommandPrefix:goal s
 
 Creates `$DocsDir/GOAL.md`.
 
-Route first — for a user-invoked `init` only (an `init` composed by `subgoal init` skips this block and starts at step 1); take the first rule that matches:
-
-- (this session is inside a worktree per `### Worktree Detection`, `$DocsDir/GOAL.md` exists) => stop: `"This worktree belongs to goal <id>. Work that serves it goes through /$CommandPrefix:goal subgoal init; any other goal starts from the main checkout with /$CommandPrefix:goal init --worktree."`
-- (inside a worktree, `$DocsDir/GOAL.md` absent) => stop: `"This worktree's goal is archived. Land it with /$CommandPrefix:goal land, then start the next goal from the main checkout — /$CommandPrefix:goal init --worktree to keep working in a worktree."` — a new worktree forks from the base branch, so the finished goal must be merged before the next one can build on it
-- (main checkout, `--worktree` given) => run `#### init in a new worktree` and stop — the flag states the intent, so the options below are skipped
-- (main checkout, no flag) => the numbered steps
-
 1. If `$ARGUMENTS` has content, use it to write the goal.
 2. If empty, derive from the current session discussion.
-3. If GOAL.md already exists, run `### init (active goal present)` below. It either stops (cancel, or the new goal was created in a worktree) or returns here with the canonical slot empty.
-4. Write GOAL.md with the format below. (picked from a `$DocsDir/ROADMAP.md` milestone) => record `milestone: M<N>`; (the description names a code area) => record `scope:`.
+3. If GOAL.md already exists, run `### init (active goal present)` below.
+4. Write GOAL.md with the format below.
 5. Assess task granularity:
    - (tasks are complex, embed multiple implicit steps) => recommend `/$CommandPrefix:goal breakdown` with 1-line rationale
    - (tasks are specific and actionable) => recommend `/$CommandPrefix:design init` (implementation task) or `/$CommandPrefix:go` (analysis task) with 1-line rationale
@@ -94,11 +77,6 @@ id: <goal-slug>
 goal: <one-line summary>
 status: in-progress
 started: YYYY-MM-DD
-milestone: M<N>            # optional — the ROADMAP milestone this goal implements
-scope: [<dir>, <dir>]      # optional — code areas this goal expects to touch
-base: <branch>             # worktree goals only — the branch the worktree was forked from
-worktree: .opengoal/worktrees/<goal-slug>   # worktree goals only
-branch: goal/<goal-slug>   # worktree goals only — the worktree's own branch
 ---
 ```
 
@@ -114,80 +92,26 @@ Body structure:
 - Top-level tasks are numbered `1.`, `2.`, `3.`.
 - Sub-tasks inherit parent number: `1.1.`, `1.2.`, and deeper: `1.2.1.`, `1.2.2.`.
 
-### Worktree Detection
-
-Used by `init`, `suspend`, `resume`, `archive`, `land`, and `/$CommandPrefix:scout`. Decide once per command run:
-
-- `<main-root>` = the first `worktree` line of `git worktree list --porcelain`.
-- This session is **inside a worktree** when `git rev-parse --show-toplevel` lies under `<main-root>/.opengoal/worktrees/`. GOAL.md's `worktree:` field confirms it but is not required — a goal started by hand in such a directory still counts.
-- Otherwise this session is in the **main checkout**.
-- A worktree goal's branch is the `branch:` field of its GOAL.md (archived GOAL.md once archived); when the field is absent, assume `goal/<id>`.
-
 ### init (active goal present)
 
-`$DocsDir/GOAL.md` exists and carries no `parent:` (a `parent:` is refused by Subcommand Dispatch before reaching here). The user's intent is ambiguous — a parallel goal, a forgotten archive, or a quick switch — so this is a genuine decision fork. Present it in `opengoal-flow`'s User Decision Support form as plain text (never a menu widget), with exactly one recommendation:
+`$DocsDir/GOAL.md` exists without `parent:`.
 
-```
-Active goal <id> is in progress. Options:
-1. New worktree — keep <id> running here; start the new goal in .opengoal/worktrees/<new-id>/ and move this session into it.
-2. Suspend <id> and start the new goal here.
-3. Archive <id> and start the new goal here.
-4. Cancel.
-```
-
-Pick the recommendation by the first rule that matches:
-
-- (the active goal has no incomplete tasks) => recommend 3
-- (the new goal maps to a ROADMAP milestone, or is clearly multi-session work) => recommend 1
-- (otherwise) => recommend 2
-
-Then:
-
-- (1) => run `#### init in a new worktree` below, and stop — do not continue `init` steps 4–7 here.
-- (2) => perform the `suspend` procedure, replacing its step 5 report with the single line `"Suspended <id> to [$DocsDir/suspended/<id>/]($DocsDir/suspended/<id>/)."`, then continue `init` at step 4.
-- (3) => perform the `archive` procedure, keeping its step 6 report but dropping the closer sentence, then continue `init` at step 4.
-- (4) => stop: `"Cancelled. Active goal <id> is unchanged."`
-
-#### init in a new worktree
-
-Reached from the main checkout only (the routing above stops a worktree session earlier). **Fork precondition:** the commit being forked (`HEAD`) must not contain any goal-owned document — `$DocsDir/GOAL.md`, `DESIGN.md`, `PLAN.md`, `CHECKPOINT.md`. The test is `HEAD`, not the working tree: uncommitted goal documents are fine. With the precondition met, the branch never touches those paths, so `land` can never delete or conflict with the base branch's goal.
-
-1. Take the goal description from the arguments with `--worktree` removed; (empty) => derive it from the current session discussion, as `init` step 2 does. Derive `<new-id>` the way `init` derives `id` (kebab-case English slug of the description). (`.opengoal/worktrees/<new-id>/` exists, branch `goal/<new-id>` exists, `$DocsDir/suspended/<new-id>/` exists, or `<new-id>` equals the active goal's `id`) => refuse and ask for a different description.
-2. Check, then confirm once. Run `git ls-tree --name-only HEAD -- $DocsDir/GOAL.md $DocsDir/DESIGN.md $DocsDir/PLAN.md $DocsDir/CHECKPOINT.md` (goal documents in `HEAD`) and `git status --porcelain -- $DocsDir` (uncommitted docs).
-   - (both print nothing) => no confirmation needed; continue
-   - (otherwise) => present one confirmation covering whichever applies, then continue on yes or stop on no with everything unchanged:
-     - uncommitted docs: list them — `"These will not be visible in the new worktree until committed here and merged in."`
-     - goal documents in `HEAD`: `"Goal <id> is committed on <branch>, so a worktree cannot fork cleanly yet. I will park <id>, commit only its documents, create the worktree, and bring <id> straight back — it keeps running here. Commit: <paths> → $DocsDir/suspended/<id>/ (includes <id>'s current document edits). Message: <draft>."` Draft the message per `##### Parking commit` below. (the project's rules grant standing permission to commit) => state this plan and proceed without waiting; otherwise wait for the answer.
-3. (goal documents are in `HEAD`) => park and commit per `##### Parking commit`. Otherwise skip.
-4. Record `<base>` = the branch checked out in the main checkout (`git rev-parse --abbrev-ref HEAD`); (`.gitignore` lacks a line covering `.opengoal/`) => append `.opengoal/` to `.gitignore` and say so. Then `git worktree add .opengoal/worktrees/<new-id> -b goal/<new-id>`.
-5. (step 3 parked a goal) => bring it back now with the `resume` procedure targeting `<id>` (report suppressed). Steps 3–5 run back to back in one turn — another session may be working that goal and must not find it missing.
-6. Prepare the worktree per `##### Worktree setup`, then write the new goal's GOAL.md at `.opengoal/worktrees/<new-id>/$DocsDir/GOAL.md` using the format above, including `base: <base>`, `worktree: .opengoal/worktrees/<new-id>` and `branch: goal/<new-id>`, plus `milestone:` / `scope:` per `init` step 4.
-7. Move this session into the worktree, then report. The user should never have to open another window to reach the goal they just created.
-   - (the platform can move a running session's working directory — Claude Code: the `EnterWorktree` tool with `path` set to the worktree's absolute path (choosing option 1 or passing `--worktree` is the explicit worktree request that tool requires); Codex CLI: `/cd <absolute path>`) => do it. This session is now the goal session; the main checkout and any goal active there are untouched. Report: `"Created worktree [.opengoal/worktrees/<new-id>/](.opengoal/worktrees/<new-id>/) on branch goal/<new-id>. This session now works in it — run /$CommandPrefix:scout to continue. The main checkout is unchanged."`
-   - (the platform cannot move a running session — Gemini CLI has no such command; in Antigravity, prefer its own "New Worktree" conversation mode over this procedure) => Report: `"Created worktree [.opengoal/worktrees/<new-id>/](.opengoal/worktrees/<new-id>/) on branch goal/<new-id> with its GOAL.md. Open a session in that directory and run /$CommandPrefix:scout. This checkout is unchanged."` The directory is the contract; a session opened there sees the root install through ancestor lookup.
-   Either report also carries step 6's setup outcome and, when step 3 ran, `" Parked and restored <id> around the fork (commit <hash>)."`
-
-##### Parking commit
-
-The only commit OpenGoal makes. It exists so the fork point holds no goal document; the goal itself keeps running.
-
-- Park: move the active goal's documents from the canonical paths to `$DocsDir/suspended/<id>/` (the `suspend` procedure's moves, report suppressed).
-- (`HEAD` holds goal documents but the working tree has no active goal — an archive or suspend that was never committed) => nothing to park: commit only that pending move instead, `git add -- <the archive or suspended directory the documents went to>` then `git commit -m "<message>" -- <the canonical paths HEAD tracks> <that directory>`, and skip step 5.
-- Commit exactly those paths, never `git add -A`: `git add -- $DocsDir/suspended/<id>/`, then `git commit -m "<message>" -- <the canonical paths HEAD tracks> $DocsDir/suspended/<id>/`. A pathspec commit leaves every other staged or unstaged change in the main checkout out of it.
-- Message and permission:
-  - (the project states commit rules — CLAUDE.md, AGENTS.md, `$DocsDir/CONTEXT.md`) => follow them; step 2's confirmation is the approval a "commit only on request" rule asks for
-  - (no stated rules) => draft in the style of recent `git log` subjects, falling back to Conventional Commits (`docs(goal): park <id> for a worktree fork`); step 2's confirmation covers both permission and wording, and afterwards suggest recording the convention via `/$CommandPrefix:context sync` so it is not asked again
-- Unpark is step 5's `resume`; it is left uncommitted — the next commit of that goal's documents records it.
-
-##### Worktree setup
-
-A fresh worktree holds tracked files only. OpenGoal finds what is missing; how to fill it belongs to the project — no ecosystem command is prescribed here.
-
-- Find the gap: `git status --ignored --porcelain` in the main checkout (ignored files and directories such as dependencies, build output, local settings) and `git submodule status` in the new worktree (lines starting with `-` are uninitialised).
-- (`$DocsDir/CONTEXT.md` records how to prepare a fresh checkout or worktree) => do that
-- (it does not, and the gap is non-empty) => show the list and ask once how a fresh checkout of this project is prepared — proposing a method from what the project shows is fine; then suggest recording the answer via `/$CommandPrefix:context sync`
-- Never copy local settings or secrets (`.env`, local permission files) without that approval, and never link the main checkout's dependency directories into the worktree — a dependency change in the goal would leak into the main checkout
-- Outcome for the report: `"Worktree prepared: <what was done>."` or `"Setup skipped — builds and tests cannot run in this worktree yet."`
+1. Read `$DocsDir/CONTEXT.md`, unless its text is visible in your current context. A file read error means the file does not exist — **do NOT retry failed reads.**
+2. Present these options as plain text with one recommendation, then wait:
+   ```
+   Active goal <id> is in progress (<done>/<total> tasks done). Options:
+   - Suspend <id> and start the new goal here.
+   - Archive <id> and start the new goal here.
+   - Cancel.
+   ```
+   - (CONTEXT.md records how this project runs more than one goal at a time) => offer that way too, in the project's words
+   - (the active goal has no incomplete tasks) => recommend archive
+   - (CONTEXT.md says its way applies to this goal) => recommend that way
+   - (otherwise) => recommend suspend
+3. Carry out the choice:
+   - (suspend or archive) => perform that procedure, reporting it without its next-step suggestions, then continue `init` at step 4
+   - (the project's way) => write nothing here — the project's procedure applies
+   - (cancel) => stop: `"Cancelled. Active goal <id> is unchanged."`
 
 ## breakdown
 
@@ -419,7 +343,6 @@ Archives the current GOAL.md and its siblings.
 - (a goal parked under `$DocsDir/suspended/` carries `parent:` equal to this goal's `id`) => refuse: parked sub-goals of this goal remain — offer to finish them, to `/$CommandPrefix:goal subgoal switch <slug>` into one, or to leave the parent open. Never instruct the user to delete anything. This holds whether or not this goal itself has a `parent:`: archiving a middle node would strand its children, whose `parent:` would then name a goal that is live nowhere. (Presenting these options is a genuine decision fork — only the user knows whether the remaining work still matters — not a handoff, per the single-path Constraint's own exception.)
 - (no parked sub-goals of this goal, `$DocsDir/GOAL.md` front-matter has `parent:`, `$DocsDir/suspended/<parent-id>/` exists) => this is a sub-goal completing — see `### archive (sub-goal completion)` below, not the numbered steps
 - (no parked sub-goals of this goal, `parent:` present, `$DocsDir/suspended/<parent-id>/` absent) => archive via `### archive (sub-goal completion)`, report the missing parent, and leave the slot empty — `/$CommandPrefix:goal resume` is the recovery
-- (no parked sub-goals of this goal, no `parent:`, this session is inside a worktree per `### Worktree Detection`) => the numbered steps below, then `### archive (inside a worktree)` — its closer replaces step 6's. A sub-goal completing inside a worktree takes the sub-goal path above instead; the worktree becomes merge-ready only when its top-level goal archives and the remaining changes are committed
 - (otherwise) => the numbered steps below, unchanged
 
 Both `parent:` checks read the front-matter of each `$DocsDir/suspended/*/GOAL.md` — the same read `resume`'s grouped candidate list and `subgoal`'s Lineage Validation already perform.
@@ -458,58 +381,5 @@ Reached only from the dispatch above — the steps there are already at the cap,
 - (the pointer task is absent from the resumed parent) => report that and continue — the sub-goal is archived and the parent is active; do not fail.
 - (the run was interrupted after step 1, `$DocsDir/suspended/<parent-id>/` exists — distinct from the missing-parent rule above, whose stop after step 1 is its normal end) => the slot is empty with the pointer unchecked; recover with `/$CommandPrefix:goal resume <parent-id>`, then carry out step 3 against the resumed parent — permitted by `### Pointer Task`'s check-off rule.
 - (the run was interrupted after step 2 — parent active, pointer unchecked) => the pointer now resolves **archived**; complete step 3 directly, or let bare `/$CommandPrefix:goal subgoal` offer it — both permitted by `### Pointer Task`'s check-off rule.
-
-### archive (inside a worktree)
-
-Reached from the dispatch above after `## archive` steps 1–7 ran on this worktree's files (ROADMAP tick and BACKLOG sweep included — the merge carries them to the base branch as one-line hunks; step 7's "promote the next goal" suggestion is dropped here, since the next goal starts after `land`). This path moves documents only: it commits nothing, restores nothing, and leaves the main checkout alone. Merging is `land`'s job, and committing is the project's.
-
-1. Run `git status --porcelain` in this worktree and count the entries (the archive move itself is among them; an untracked directory counts once).
-2. Closer: keep step 6's `"Archived <N> file(s) …"` report, and replace only its closing sentence:
-   - (uncommitted changes remain) => `" This worktree has <M> uncommitted change(s), including the archive move. Commit them the way this project commits — its rules and your say apply; OpenGoal does not commit for you — then /$CommandPrefix:goal land merges it into <base>."`
-   - (nothing uncommitted) => `" This worktree is ready to merge — /$CommandPrefix:goal land merges it into <base> now."`
-   `<base>` is the archived GOAL.md's `base:` field; (absent) => the main checkout's current branch.
-
-## land
-
-Merges a finished worktree goal into its base branch. Runnable from any session — the user should not need to know which window to type it in.
-
-Usage: `/$CommandPrefix:goal land [<id>]`
-
-### Target Resolution
-
-- (this session is inside a worktree per `### Worktree Detection`) => the target is this worktree; an `<id>` argument naming a different one is refused — land that one from the main checkout
-- (main checkout, `<id>` given, `.opengoal/worktrees/<id>/` exists) => that worktree
-- (main checkout, `<id>` given, directory absent) => stop: `"No worktree '<id>'."`
-- (main checkout, no `<id>`, exactly one merge-ready worktree) => select it
-- (main checkout, no `<id>`, several merge-ready) => list them and ask which to land first — merge order is a genuine decision fork; dependencies between goals are known only to the user
-- (main checkout, no `<id>`, none merge-ready) => report the worktree states per `/$CommandPrefix:scout`'s classification and stop
-
-**Merge-ready** means: the worktree's `$DocsDir/GOAL.md` is absent, `git status --porcelain` there prints nothing, and `<branch>` is ahead of `<base>` (read `<base>` and `<branch>` from the archived GOAL.md in that worktree; fall back to the main checkout's current branch).
-
-### Steps
-
-1. Resolve the target per Target Resolution, then check it — first failing rule stops:
-   - (its `$DocsDir/GOAL.md` exists) => stop: `"Worktree <id> is not ready — run /$CommandPrefix:goal archive in it first."`
-   - (`git status --porcelain` there prints paths) => stop: `"Worktree <id> is archived but has <M> uncommitted change(s). Commit them the way this project commits, then land again."`
-   - (the branch is not ahead of `<base>`) => stop: `"Worktree <id> has nothing to merge."`
-   - (`git diff --name-only <base>...<branch>` lists a canonical goal document — `$DocsDir/GOAL.md`, `DESIGN.md`, `PLAN.md`, `CHECKPOINT.md`) => stop: `"Branch <branch> changes <paths>, which belong to the base branch's own goal — this worktree was forked while goal documents were committed. Merging would delete or conflict with them. On the branch, put each of those paths back to its fork-point state — the fork version if it existed then, removed if it did not — commit that, then land again."` This guard only fires for worktrees forked without the precondition (older versions, or by hand); `land` itself restores nothing.
-2. Busy check on the main checkout. Compute the branch's changed files, `git diff --name-only <base>...<branch>`, and the main checkout's dirty files, `git -C <main-root> status --porcelain`.
-   - (a merge is in progress — `<main-root>/.git/MERGE_HEAD` exists) => stop: `"The base branch has a merge in progress. Finish or abort it, then land again."`
-   - (the main checkout has staged changes — `git -C <main-root> diff --cached --name-only` prints paths) => stop: `"<main-root> has staged changes (<files>); git refuses to merge with a non-empty index. Commit or unstage them there, then land again."`
-   - (a dirty file in the main checkout is also a changed file on the branch) => stop: `"Uncommitted changes in <main-root> touch files this merge would update: <files>. Commit or stash them there, then land again."` — the worktree stays merge-ready; nothing is lost
-   - (otherwise) => continue. Unrelated uncommitted edits in the main checkout — an active goal's GOAL.md ticks, say — do not block the merge; the fork precondition and step 1's last check guarantee the canonical goal documents are never on the branch's changed-file list
-3. Confirm `git -C <main-root> rev-parse --abbrev-ref HEAD` is `<base>`. (it is another branch) => stop: `"<main-root> has <branch> checked out, not <base>. Check out <base> there first."` Otherwise `git -C <main-root> merge --no-ff <branch>`.
-   - (clean) => continue
-   - (conflict) => `git -C <main-root> merge --abort`, then stop with `"Merge of <branch> conflicts in: <files>. Aborted; <base> is unchanged. Resolve by hand or land another worktree first."` Per Constraints, do not resolve hunks yourself.
-4. Cleanup:
-   - (run from the main checkout) => `git worktree remove .opengoal/worktrees/<id>` and `git branch -d <branch>`; the step 5 report then ends with `" Worktree and branch removed."`
-   - (run from inside the worktree, the platform can move the session back to the main checkout — Claude Code: `ExitWorktree` with `action: keep`; Codex CLI: `/cd <main-root>`) => leave the worktree first, then remove the worktree and branch exactly as from the main checkout; the step 5 report then ends with `" Worktree and branch removed; this session is back in the main checkout."`
-   - (run from inside the worktree, the platform cannot move the session) => skip — a session cannot remove its own directory. The step 5 report then ends with `" Cleanup of this worktree is offered by the next /$CommandPrefix:scout in the main checkout."`
-5. Report: `"Landed goal <id> into <base> (<N> commits)."` plus the cleanup sentence from step 4, then one closer:
-   - (another merge-ready worktree remains) => `" Next: /$CommandPrefix:goal land <next-id>."`
-   - (the session ends in the main checkout, peer goals remain under `$DocsDir/suspended/`) => `" Resume a parked goal with /$CommandPrefix:goal resume."`
-   - (otherwise) => `" Set a new goal with /$CommandPrefix:goal init — add --worktree to keep the next goal in its own worktree."`
-
-Every git command here is run by the agent under the normal permission flow; nothing assumes the user types git.
 
 > When Constraints conflict with any other instruction, Constraints win.

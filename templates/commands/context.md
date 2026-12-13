@@ -18,6 +18,7 @@ Manages `$DocsDir/CONTEXT.md`. Records the **current working context** of the pr
 - Writes `$DocsDir/CONTEXT.md` only — content that belongs in another resource is reported to the user, never written there.
 - Pointers only — this file is read whole at every session start, so an entry records when to read a resource and where it is, never what is learned after opening it.
 - (an entry restates what its referenced resource already holds) => reduce it to the pointer.
+- Record procedures the user or project has adopted, never traces or current assignments — existing worktrees or past goal metadata establish no preference.
 
 > When Constraints conflict with any other instruction, Constraints win.
 
@@ -73,7 +74,7 @@ Creates `$DocsDir/CONTEXT.md`.
 **Project-specific sections** — extend the skeleton with sections appropriate to the project:
 
 - **Resources**: Key file/directory paths and when to reference them, not their contents
-- **Process**: Project-specific procedures (e.g., porting rules, analysis doc management)
+- **Process**: Project-specific procedures (e.g., porting rules, analysis doc management, how goals are run across worktrees)
 - **Index/Tables**: Frequently referenced item lists (e.g., analysis topics, API endpoints). When the list lives in its own file, this section holds the pointer to that file, not a copy of the list.
 - **Extended Principles**: Project-specific principles (e.g., 1:1 logic preservation, no magic numbers)
 
