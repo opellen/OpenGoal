@@ -14,6 +14,7 @@ Manages `$DocsDir/GOAL.md`.
 - (command entry, `opengoal-flow`'s own text not visible in your current context) => load the `opengoal-flow` skill BEFORE writing or moving any document, and say so in one line — its rules (self-verification before marking anything done, User Decision Support format) bind only while that text is in context.
 - (command entry, `opengoal-flow`'s own text visible) => do not re-read it.
 - Visible means the skill's text itself, as read or injected — remembering its rules, or a summary that mentions them, is not visible.
+- (`init`, `$DocsDir/specs/README.md` exists, `opengoal-spec`'s own text not visible) => load the `opengoal-spec` skill BEFORE writing GOAL.md, and say so in one line.
 - GOAL.md is the single source of truth for the current goal's state.
 - Never overwrite GOAL.md.
 - Preserve existing check states when updating tasks.

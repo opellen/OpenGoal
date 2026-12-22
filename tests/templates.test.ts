@@ -50,6 +50,11 @@ describe("resolveTemplates", () => {
     expect(flow?.rawContent).toContain('display_name: "OpenGoal Flow"');
     expect(flow?.rawContent).toMatch(/short_description: ".+"/);
 
+    const spec = codex.find((e) => e.dst === ".codex/skills/opengoal-spec/agents/openai.yaml");
+    expect(spec).toBeDefined();
+    expect(spec?.rawContent).toMatch(/short_description: ".+"/);
+    expect(codex.map((e) => e.dst)).toContain(".codex/skills/opgl-spec/SKILL.md");
+
     const claude = resolveTemplates(baseConfig);
     expect(claude.some((e) => e.dst.endsWith("agents/openai.yaml"))).toBe(false);
   });
@@ -61,12 +66,12 @@ describe("resolveTemplates", () => {
     expect(dsts.some((d) => d.startsWith(".trae/commands"))).toBe(false);
   });
 
-  it("kimi renders nine workflows and two support skills without companions", () => {
+  it("kimi renders ten workflows and three support skills without companions", () => {
     const config = { ...baseConfig, tools: ["kimi"], prefix: "acme" };
     const entries = resolveTemplates(config);
-    expect(entries).toHaveLength(11);
-    expect(entries.filter((e) => e.src.startsWith("commands/"))).toHaveLength(9);
-    expect(entries.filter((e) => e.src.startsWith("skills/"))).toHaveLength(2);
+    expect(entries).toHaveLength(13);
+    expect(entries.filter((e) => e.src.startsWith("commands/"))).toHaveLength(10);
+    expect(entries.filter((e) => e.src.startsWith("skills/"))).toHaveLength(3);
     expect(entries.every((e) => e.dst.startsWith(".kimi-code/skills/") && e.dst.endsWith("/SKILL.md"))).toBe(true);
     expect(entries.some((e) => e.generated)).toBe(false);
     const scout = entries.find((e) => e.dst === ".kimi-code/skills/acme-scout/SKILL.md")!;
@@ -81,10 +86,10 @@ describe("resolveTemplates", () => {
     expect(renderFile(flow, config)).not.toContain("/$CommandPrefix:");
   });
 
-  it("antigravity renders nine skills and two support skills under .agents/skills", () => {
+  it("antigravity renders ten skills and three support skills under .agents/skills", () => {
     const config = { ...baseConfig, tools: ["antigravity"], prefix: "acme" };
     const entries = resolveTemplates(config);
-    expect(entries).toHaveLength(11);
+    expect(entries).toHaveLength(13);
     expect(entries.every((e) => e.dst.startsWith(".agents/skills/") && e.dst.endsWith("/SKILL.md"))).toBe(true);
     expect(entries.map((e) => e.dst)).toContain(".agents/skills/opengoal-flow/SKILL.md");
     const scout = entries.find((e) => e.dst === ".agents/skills/acme-scout/SKILL.md")!;

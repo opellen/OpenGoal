@@ -178,9 +178,25 @@ started: 2026-03-01
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-overview-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-overview.webp" alt="" width="20"/></picture> | `/opgl:overview` | `OVERVIEW.md` 프로젝트 전체 조망 관리 |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-verify-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-verify.webp" alt="" width="20"/></picture> | `/opgl:verify` | 목표, 설계, 구현의 정합성 검증 |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-recap-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-recap.webp" alt="" width="20"/></picture> | `/opgl:recap` | 세션 마무리 — 논의된 결정을 문서에 반영 |
+| | `/opgl:spec` | 제품 스펙 준비 (init) — 안내서와 선택 사항인 검사기를 만들고, 스펙 스킬을 로드하는 `CONTEXT.md` 줄을 추가 |
 
-커맨드와 함께 스킬 2개가 설치됩니다 — `opengoal-flow`(언제 문서화할지, 언제 체크포인트를 기록할지, 새로운 발견을 언제 별도 목표로 전환할지)와
-`opengoal-subagent`(위임). 스킬은 커맨드에서 필요로 할 때 자동으로 로드됩니다.
+커맨드와 함께 스킬 3개가 설치됩니다 — `opengoal-flow`(언제 문서화할지, 언제 체크포인트를 기록할지, 새로운 발견을 언제 별도 목표로 전환할지),
+`opengoal-subagent`(위임), `opengoal-spec`(제품 스펙 기록, 아래 참고). 스킬은 커맨드에서 필요로 할 때 자동으로 로드됩니다.
+
+### 제품 스펙 (선택 사항)
+
+목표는 끝나면 보관되지만, 제품이 약속한 동작은 그 뒤에도 확인할 수 있어야 합니다. `/opgl:spec init`은 그 약속을 스펙 기록으로 남길 수 있도록 프로젝트를 준비합니다.
+스펙 기록은 독립적으로 검증할 수 있는 동작 하나당 파일 하나이며, 바뀌지 않는 ID, 리비전, 인수 기준, 그리고 기준마다 근거가 딸린 결과를 담습니다.
+
+- **`/opgl:spec init`은 한 번만 실행합니다.** 짧은 안내서(`docs/specs/README.md`)를 작성하고, 원하면 프로젝트가 쓰는 언어로 검사기를 생성하며(위치는 항상 물어봅니다),
+  에이전트가 `opengoal-spec` 스킬을 언제 로드할지 알려 주는 두 줄을 `CONTEXT.md`에 추가합니다.
+- **그 뒤에는 입력할 커맨드가 없습니다.** "스펙에도 반영해"라고 말하면 에이전트가 스킬을 따릅니다. 새 동작에는 새 ID를 주고, 약속이 바뀌면 리비전을 올리고 검증 결과를 초기화하며,
+  버그 수정은 리비전을 유지합니다.
+- **목표는 자신이 다루는 스펙을 `GOAL.md`의 `## Specs` 아래에 적습니다.** 목표를 보관하기 전에 에이전트가 그 자리에 `Closed …` 한 줄을 남깁니다. 아직 열려 있는 기준,
+  목표를 시작한 뒤 해당 스펙에서 바뀐 내용, 어떤 스펙도 다루지 않는 원래 요구가 이 줄에 들어갑니다.
+
+이 기능은 무엇을 약속했고 어떻게 확인했는지를 기록으로 남깁니다. 보관을 막지 않으며, 누가 검증할지나 에이전트를 어떻게 구성할지는 정하지 않습니다.
+`spec init`을 실행하지 않은 프로젝트에는 아무 영향이 없습니다.
 
 ### 호출 방식
 

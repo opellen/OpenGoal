@@ -184,11 +184,33 @@ started: 2026-03-01
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-overview-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-overview.webp" alt="" width="20"/></picture> | `/opgl:overview` | `OVERVIEW.md` full project overview |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-verify-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-verify.webp" alt="" width="20"/></picture> | `/opgl:verify` | Verify consistency across goal, design, and implementation |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-recap-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-recap.webp" alt="" width="20"/></picture> | `/opgl:recap` | Session wrap-up — sync decisions into living documents |
+| | `/opgl:spec` | Set up product specs (init) — a guide, an optional checker, and the `CONTEXT.md` lines that load the spec skill |
 
-Two skills install alongside them — `opengoal-flow` (when to document, when to checkpoint,
-and when a discovery becomes a goal of its own) and `opengoal-subagent` (how work is split,
-and what the main agent never hands off). You never invoke a skill directly; the commands
-load them when they need them.
+Three skills install alongside them — `opengoal-flow` (when to document, when to checkpoint,
+and when a discovery becomes a goal of its own), `opengoal-subagent` (how work is split,
+and what the main agent never hands off) and `opengoal-spec` (product spec records, see below).
+You never invoke a skill directly; the commands load them when they need them.
+
+### Product specs (optional)
+
+Goals are archived when they finish, but what the product promised has to stay checkable
+afterwards. `/opgl:spec init` sets a project up to keep those promises as spec records: one
+file per independently verifiable behavior, with a permanent ID, a revision, acceptance
+criteria, and a result with evidence for each criterion.
+
+- **Run `/opgl:spec init` once.** It writes a short guide (`docs/specs/README.md`), can generate
+  a checker in your project's own language (it always asks where to put it), and adds two
+  lines to `CONTEXT.md` that tell the agent when to load the `opengoal-spec` skill.
+- **After that there is no command to type.** Say "reflect this in the spec" and the agent
+  follows the skill: a new behavior gets a new ID, a changed promise raises the revision and
+  resets its checks, a bug fix keeps the revision.
+- **A goal lists the specs it covers** under `## Specs` in `GOAL.md`. Before the goal is
+  archived, the agent writes one `Closed …` line there: which criteria are still open, what
+  changed in those specs since the goal started, and which original need no spec covers.
+
+The feature keeps a record of what was promised and how it was checked. It does not block an
+archive, and it does not decide who verifies or how you arrange your agents. A project that
+never runs `spec init` is unaffected.
 
 ### Invocation
 

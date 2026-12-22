@@ -61,12 +61,13 @@ function companionEntries(
 
 const COMMAND_TEMPLATES = [
   "scout", "goal", "context", "design",
-  "roadmap", "verify", "recap", "overview", "go",
+  "roadmap", "verify", "recap", "overview", "go", "spec",
 ];
 
 const SKILL_TEMPLATES = [
   { src: "skills/opengoal-subagent/SKILL.md", skillName: "opengoal-subagent" },
   { src: "skills/opengoal-flow/SKILL.md", skillName: "opengoal-flow" },
+  { src: "skills/opengoal-spec/SKILL.md", skillName: "opengoal-spec" },
 ];
 
 function parseMeta(content: string): CommandMeta {

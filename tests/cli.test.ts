@@ -51,8 +51,8 @@ describe("CLI E2E", () => {
 
   it("previews Antigravity skill paths and offers legacy .agent cleanup", () => {
     const output = run("init", "--tools", "antigravity", "--dry-run");
-    expect(output.match(/\.agents\/skills\/opgl-[a-z]+\/SKILL\.md/g)).toHaveLength(9);
-    expect(output.match(/\.agents\/skills\/opengoal-[a-z]+\/SKILL\.md/g)).toHaveLength(2);
+    expect(output.match(/\.agents\/skills\/opgl-[a-z]+\/SKILL\.md/g)).toHaveLength(10);
+    expect(output.match(/\.agents\/skills\/opengoal-[a-z]+\/SKILL\.md/g)).toHaveLength(3);
 
     const legacy = join(tempDir, ".agent/workflows/opgl-go.md");
     mkdirSync(join(tempDir, ".agent/workflows"), { recursive: true });

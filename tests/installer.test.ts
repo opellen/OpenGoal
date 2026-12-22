@@ -64,6 +64,29 @@ describe("installer", () => {
       expect(content).not.toContain("$DocsDir");
       expect(content).toContain("docs/CONTEXT.md");
     });
+
+    const unrendered = ["$DocsDir", "$CodebaseDir", "$CommandPrefix", "$OpenGoalVersion", "@if"];
+
+    it("renders spec.md with substituted paths", async () => {
+      await install(makeConfig());
+      const path = join(tempDir, ".claude/commands/opgl/spec.md");
+      expect(existsSync(path)).toBe(true);
+      const content = readFileSync(path, "utf-8");
+      for (const token of unrendered) expect(content).not.toContain(token);
+      expect(content).toContain("docs/specs/README.md");
+      expect(content).toContain("/opgl:context init");
+    });
+
+    it("renders the opengoal-spec skill with substituted paths", async () => {
+      await install(makeConfig());
+      const path = join(tempDir, ".claude/skills/opengoal-spec/SKILL.md");
+      expect(existsSync(path)).toBe(true);
+      const content = readFileSync(path, "utf-8");
+      for (const token of unrendered) expect(content).not.toContain(token);
+      expect(content).toContain("docs/specs/README.md");
+      expect(content).toContain("/opgl:spec init");
+      expect(content.startsWith("---\nname: opengoal-spec\n")).toBe(true);
+    });
   });
 
   describe("install - custom paths", () => {
