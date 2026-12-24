@@ -119,7 +119,7 @@ Placement matters as much as content: put the dispatch report in the turn's **fi
 - (PLAN.md absent, DESIGN.md exists) => use DESIGN.md Execution Order as the split basis
 - (neither) => derive split from scout findings
 
-Judge existence at the canonical path now, not from session memory — any goal swap (a `subgoal` verb, `goal suspend`/`resume`, or `goal archive`'s sub-goal completion) may have replaced both documents since they were last read.
+Judge existence beside the goal's GOAL.md now, not from session memory — any goal swap (a `subgoal` verb, `goal suspend`/`resume`, or `goal archive`'s sub-goal completion) may have replaced both documents since they were last read.
 
 1. Break work into independent sub-tasks.
 2. Apply split criteria: different files/modules, no shared state.
@@ -129,7 +129,7 @@ Judge existence at the canonical path now, not from session memory — any goal 
 
 for each task:
   1. Construct subagent prompt with all seven required elements.
-     - If PLAN.md was read earlier, include the corresponding task section as additional Context — but re-read it first if the goal occupying the canonical paths has changed since (a `subgoal` verb, `goal suspend`/`resume`, or `goal archive`'s sub-goal completion). A cached PLAN.md can belong to a different goal than the one being worked.
+     - If PLAN.md was read earlier, include the corresponding task section as additional Context — but re-read it first if the goal being worked has changed since (a `subgoal` verb, `goal suspend`/`resume`, or `goal archive`'s sub-goal completion). A cached PLAN.md can belong to a different goal than the one being worked.
   2. Dispatch subagent.
   3. Handle status response (see Status Protocol below).
   4. Post-verify: main confirms the output (see Post-Verify below).

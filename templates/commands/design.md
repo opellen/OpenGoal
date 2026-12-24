@@ -7,7 +7,7 @@ tags: [workflow, opengoal, design]
 
 # $CommandPrefix:design
 
-Manages `$DocsDir/DESIGN.md`. Records the **implementation design** for the current GOAL.
+Manages `<goal-dir>/DESIGN.md`. Records the **implementation design** for the current GOAL.
 
 > If GOAL.md is "what/why", DESIGN.md is "how".
 > Documents implementation plans, file change lists, key design decisions — implementation details that would be lost if only in chat.
@@ -15,6 +15,8 @@ Manages `$DocsDir/DESIGN.md`. Records the **implementation design** for the curr
 
 ## Constraints
 
+- `<goal-dir>` is the directory of the goal this session works: `$DocsDir`, or `$DocsDir/parallel/<name>` for a parallel goal.
+- When nothing in your current context — the user's choice, a `parallel init`, goal work that names its directory — establishes `<goal-dir>`, list `$DocsDir/parallel/` before reading or writing a goal document: if it holds directories, ask which directory this session works, `$DocsDir` or one of them; if not, `<goal-dir>` is `$DocsDir`.
 - Never overwrite DESIGN.md without user confirmation.
 - DESIGN.md requires a corresponding GOAL.md — do not create without one.
 
@@ -32,8 +34,8 @@ DESIGN.md is paired 1:1 with GOAL.md:
 
 ## Subcommand Dispatch
 
-- (no subcommand given, `$DocsDir/DESIGN.md` absent) => run init
-- (no subcommand given, `$DocsDir/DESIGN.md` exists) => run sync
+- (no subcommand given, `<goal-dir>/DESIGN.md` absent) => run init
+- (no subcommand given, `<goal-dir>/DESIGN.md` exists) => run sync
 - (args = init) => see Subcommands: init
 - (args = sync) => see Subcommands: sync
 - (args = archive) => see Subcommands: archive
@@ -42,15 +44,15 @@ DESIGN.md is paired 1:1 with GOAL.md:
 
 ## init
 
-Creates `$DocsDir/DESIGN.md`.
+Creates `<goal-dir>/DESIGN.md`.
 
-1. Read `$DocsDir/GOAL.md`. A file read error means the file does not exist — **do NOT retry failed reads.** If absent, suggest setting a goal first.
+1. Read `<goal-dir>/GOAL.md`. A file read error means the file does not exist — **do NOT retry failed reads.** If absent, suggest setting a goal first.
 2. Parse GOAL.md `id` and `goal` for context.
    - If GOAL.md has sub-tasks (from breakdown), note them as context for structuring the Execution Order.
 3. If DESIGN.md already exists, notify the user and confirm overwrite — before anything is written.
 4. If `$ARGUMENTS` has content, incorporate it.
 5. Write based on the implementation plan discussed in the current session.
-6. Report: `"Created [DESIGN.md]($DocsDir/DESIGN.md)."`
+6. Report: `"Created [DESIGN.md](<goal-dir>/DESIGN.md)."`
    - (GOAL.md has breakdown sub-tasks AND Execution Order structure differs significantly) => also notify: `"Execution Order differs from GOAL.md sub-task structure. Run /$CommandPrefix:goal breakdown to adjust if needed."`
 
 **Structure:**
@@ -85,7 +87,7 @@ Extend with project-appropriate sections.
 
 Reviews current DESIGN.md and **proposes updates**.
 
-1. Read `$DocsDir/DESIGN.md`. If absent, suggest init.
+1. Read `<goal-dir>/DESIGN.md`. If absent, suggest init.
 2. If `$ARGUMENTS` has content, use it as update direction.
 3. Identify changes from the current session:
    - New design decisions
@@ -94,13 +96,13 @@ Reviews current DESIGN.md and **proposes updates**.
    - Design changes from trial-and-error
 4. Present changes in **diff format**.
 5. Apply the changes.
-6. Report: `"Updated [DESIGN.md]($DocsDir/DESIGN.md)."`
+6. Report: `"Updated [DESIGN.md](<goal-dir>/DESIGN.md)."`
 
 ## archive
 
 Archives DESIGN.md.
 
-1. Parse `goal-id` from `$DocsDir/DESIGN.md` front-matter.
+1. Parse `goal-id` from `<goal-dir>/DESIGN.md` front-matter.
 2. Move to `$DocsDir/archive/goals/YYYY-MM-DD-<goal-id>/DESIGN.md`.
    - (directory exists, holds no GOAL.md, no DESIGN.md, and no resident file carries a `goal-id` differing from this DESIGN's `goal-id`) => write into it — this goal's own partial archive, not a collision (same key `goal archive` uses)
    - (directory exists, holds no GOAL.md, its DESIGN.md carries **this** `goal-id`) => this design is already archived here — report it, and replace only on explicit user confirmation, never silently. This branch wins over the foreign-resident branch below; mention any foreign resident in the report.

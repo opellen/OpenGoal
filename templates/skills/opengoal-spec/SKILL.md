@@ -42,7 +42,7 @@ A check result is `not-run`, `pass`, `fail` or `blocked` (with a reason). `pass`
    - (a changed promise, or a criterion added or removed) => raise `rev`
    - (a bug fix, a typo, a schedule move, new evidence) => keep `rev`
 3. On a raised `rev`: keep the earlier text and results reachable, set every check to `not-run`, return the status to `plan`, add a history entry with the reason.
-4. On a raised `rev`, in each goal that names the spec (`$DocsDir/GOAL.md`, `$DocsDir/suspended/*/GOAL.md`): strike the old entry with the reason and add the new one. An archived goal stays as it is.
+4. On a raised `rev`, in each goal that names the spec (`$DocsDir/GOAL.md`, `$DocsDir/suspended/*/GOAL.md`, and the same two under each `$DocsDir/parallel/*/`): strike the old entry with the reason and add the new one. An archived goal stays as it is.
 5. Run the checker.
    - (no checker) => say so, and say what was checked by reading.
 

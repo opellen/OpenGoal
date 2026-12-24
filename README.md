@@ -89,7 +89,8 @@ docs/
 ├── BACKLOG.md       ← Priority queue for out-of-scope discoveries (max 3 lines)
 ├── backlog/          ← Detailed findings (open/) and dropped archive (archive/)
 ├── OVERVIEW.md      ← Full project overview (as needed)
-└── suspended/       ← Suspended goals and parked sub-goals
+├── suspended/       ← Suspended goals and parked sub-goals
+└── parallel/<name>/ ← Parallel goals, each with its own GOAL.md (see Usage flow)
 ```
 
 | Document | Question it answers | Lifespan |
@@ -178,7 +179,7 @@ started: 2026-03-01
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-scout-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-scout.webp" alt="" width="20"/></picture> | `/opgl:scout` | Start session — read docs, assess current state, suggest next action |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-go-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-go.webp" alt="" width="20"/></picture> | `/opgl:go` | Execute goal — proceed through `GOAL.md` tasks in order |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-context-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-context.webp" alt="" width="20"/></picture> | `/opgl:context` | Create and sync `CONTEXT.md` |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-goal-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-goal.webp" alt="" width="20"/></picture> | `/opgl:goal` | `GOAL.md` management (init, breakdown, checkpoint, suspend, resume, subgoal, archive) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-goal-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-goal.webp" alt="" width="20"/></picture> | `/opgl:goal` | `GOAL.md` management (init, breakdown, checkpoint, suspend, resume, subgoal, archive); `/opgl:goal parallel init` starts a [parallel goal](#working-two-goals-at-once) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-design-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-design.webp" alt="" width="20"/></picture> | `/opgl:design` | `DESIGN.md` management (init, sync, archive) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-roadmap-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-roadmap.webp" alt="" width="20"/></picture> | `/opgl:roadmap` | `ROADMAP.md` milestone management (init, add, archive) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-overview-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-overview.webp" alt="" width="20"/></picture> | `/opgl:overview` | `OVERVIEW.md` full project overview |
@@ -312,7 +313,7 @@ AI:  GOAL.md ✓ (3/7 complete) — Task 4, Step 2/3
      Resuming: conflict resolution in the CRDT sync engine.
 ```
 
-One command brings everything back — `GOAL.md`, and the checkpoint if you made one — and work continues from the `— Step N/M` annotation instead of starting over. Use `/opgl:scout` if you want a state report first.
+One command brings everything back — `GOAL.md`, and the checkpoint if you made one — and work continues from the `— Step N/M` annotation instead of starting over. Use `/opgl:scout` if you want a state report first. With [parallel goals](#working-two-goals-at-once) open, `/opgl:go` asks which goal to work when the conversation no longer shows it.
 
 ### Handling blockers
 
@@ -350,6 +351,53 @@ AI:  ✓ Sub-goal archived. Back on Goal A — pointer task checked off.
 ```
 
 If the goal can't proceed without it, park it as a blocker instead — see above.
+
+### Working two goals at once
+
+A second session can work a different goal in the same checkout, with no worktree kept only to separate goal documents. A **parallel goal** is an ordinary goal kept in its own directory, `docs/parallel/<name>/`, beside the goal at `docs/GOAL.md`.
+
+```
+You: (second session) /opgl:goal parallel init "Add CSV export"
+AI:  Started parallel goal docs/parallel/csv-export/GOAL.md. This session now works it.
+
+You: (a later session) /opgl:go
+AI:  Which goal should this session work: docs/ or docs/parallel/csv-export/?
+```
+
+- `/opgl:goal init` is unchanged: it creates `docs/GOAL.md`, and offers suspend / archive / cancel when a goal is already there.
+- While `docs/parallel/` holds directories and the session's goal is not known, `/opgl:go`, `/opgl:goal` (other than `init` and `parallel init`), `/opgl:design` and `/opgl:recap` ask which one to work. `/opgl:go parallel <name>` skips the question.
+- `/opgl:scout` asks nothing. It reports on `docs/` unless the session already has a goal, and adds one line for each other open goal.
+- Checkpoints, suspended goals and sub-goals of a parallel goal stay in its directory. A blocker gets a parallel goal of its own, and the blocked goal stays where it is.
+- Archiving moves the documents to `docs/archive/goals/` as usual and removes the directory once no file is left in it.
+
+**Known limits**
+
+- The sessions share one working tree, so the uncommitted changes, test runs and commits of two goals mix. Use a worktree when two goals edit the same code.
+- `CONTEXT.md` and `BACKLOG.md` are shared, and a session may hold a stale copy of them.
+- Any directory placed under `docs/parallel/` raises the question.
+- A project hook that saves or re-injects `docs/GOAL.md` must follow the session's goal. That is the project's own business.
+- After a session archives its parallel goal, it has no goal until `/opgl:goal parallel init` or `/opgl:goal init` starts one. A fast model (for example, Haiku) may not hold to this: the next `/opgl:go` can pick up the goal at `docs/GOAL.md`, and a checkpoint saved after that overwrites `docs/CHECKPOINT.md`.
+- When upgrading, update every installed command and skill together: run `init` again with the options you installed with, and answer `a` at the first overwrite prompt or pass `--force`. The default answer keeps the old file.
+
+In a repository shared by several people, we recommend adding a rule to CONTEXT.md that only archived goal documents are committed. Committing goal documents that are still in progress can cause conflicts in other checkouts.
+
+**Updating an existing `CONTEXT.md`**
+
+A `CONTEXT.md` created by an earlier version keeps three lines that name fixed paths, and `/opgl:context sync` does not replace them. Replace these (shown with the default `docs` path and `opgl` prefix):
+
+```markdown
+- If `docs/GOAL.md` exists, treat it as the top priority.
+- Tasks live in `docs/GOAL.md` `## Tasks`. Front-matter requires an `id` (slug format).
+- Session progress: `/opgl:goal checkpoint` → `docs/CHECKPOINT.md` (overwritten per session).
+```
+
+with these:
+
+```markdown
+- The goal this session works is the top priority — `GOAL.md` in `docs/`, or in `docs/parallel/<name>/` for a parallel goal.
+- Tasks live in that `GOAL.md` under `## Tasks`. Front-matter requires an `id` (slug format).
+- Session progress: `/opgl:goal checkpoint` → `CHECKPOINT.md` beside that `GOAL.md` (overwritten per session).
+```
 
 ## In the field
 

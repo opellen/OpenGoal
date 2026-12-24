@@ -16,11 +16,13 @@ Wraps up the current session by syncing important decisions and findings into th
 - (command entry, `opengoal-flow`'s own text not visible in your current context) => load the `opengoal-flow` skill BEFORE writing to any document, and say so in one line — its rules (the blocker / sub-goal / backlog discriminant that decides where a scanned finding belongs, self-verification before marking anything done) bind only while that text is in context.
 - (command entry, `opengoal-flow`'s own text visible) => do not re-read it.
 - Visible means the skill's text itself, as read or injected — remembering its rules, or a summary that mentions them, is not visible.
+- `<goal-dir>` is the directory of the goal this session works: `$DocsDir`, or `$DocsDir/parallel/<name>` for a parallel goal.
+- When nothing in your current context — the user's choice, a `parallel init`, goal work that names its directory — establishes `<goal-dir>`, list `$DocsDir/parallel/` before reading or writing a goal document: if it holds directories, ask which directory this session works, `$DocsDir` or one of them; if not, `<goal-dir>` is `$DocsDir`.
 - Living documents only — recap updates CONTEXT.md, DESIGN.md, OVERVIEW.md, GOAL.md. Never create new archival files.
 - No duplication — if a change is already reflected in a document, skip it.
 - No session transcripts — show what changes, not conversation replay.
 - Preserve rejected alternatives — when a decision was made, note what was considered but not chosen.
-- Active goal only — recap writes to the documents at the canonical `$DocsDir/` paths and never into `$DocsDir/suspended/`; a `subgoal` verb mid-session changes which goal those paths hold.
+- Active goal only — recap writes GOAL.md and DESIGN.md in `<goal-dir>/` and never into `<goal-dir>/suspended/`; a `subgoal` verb mid-session changes which goal that directory holds.
 - (a goal-scoped finding — DESIGN.md or GOAL.md material — belongs to a goal parked earlier in the session) => report it to the user instead of writing it; to record it, bring that goal back first and re-run recap: the active sub-goal's parent => `/$CommandPrefix:goal subgoal pause`; an ancestor above the parent => repeat `/$CommandPrefix:goal subgoal pause` until it is active; a parked child or sibling => `/$CommandPrefix:goal subgoal switch <slug>`; an unrelated peer => `/$CommandPrefix:goal subgoal pause` until no `parent:` remains, then `/$CommandPrefix:goal suspend` and `/$CommandPrefix:goal resume <id>`. CONTEXT.md and OVERVIEW.md are project-scoped and never parked — goal parking never withholds findings for them; their *absence* is a different matter, governed by Phase 2's absent-target rule.
 - (a GOAL.md task is a pointer task — a `→ subgoal: <slug>` line) => never check it off; only `/$CommandPrefix:goal archive`'s sub-goal completion path may.
 
@@ -77,6 +79,6 @@ Route each finding to its target document. Only the active goal's documents are 
    - [x] Task 3: completed during this session
    ```
 2. Apply the changes.
-3. Report: `"Updated <N> document(s): [CONTEXT.md]($DocsDir/CONTEXT.md), [DESIGN.md]($DocsDir/DESIGN.md), ..."` — list only the documents actually modified.
+3. Report: `"Updated <N> document(s): [CONTEXT.md]($DocsDir/CONTEXT.md), [DESIGN.md](<goal-dir>/DESIGN.md), ..."` — list only the documents actually modified.
 
 > When Constraints conflict with any other instruction, Constraints win.

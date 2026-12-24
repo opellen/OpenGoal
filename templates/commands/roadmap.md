@@ -11,13 +11,13 @@ Manages `$DocsDir/ROADMAP.md`. Records the project's **high-level execution plan
 
 > ROADMAP.md is one level above GOAL.md.
 > Individual ROADMAP milestones correspond to one GOAL each — GOALs are sub-units of ROADMAP milestones.
-> "Peer-goal entries" below means `$DocsDir/suspended/*/GOAL.md` with no `parent:` field — the same front-matter read `goal.md`'s `resume` and `subgoal` Lineage Validation perform. Parked sub-goals sit below ROADMAP's granularity and are not counted.
+> "Peer-goal entries" below means `$DocsDir/suspended/*/GOAL.md` with no `parent:` field — the same front-matter read `goal.md`'s `resume` and `subgoal` Lineage Validation perform — and each directory under `$DocsDir/parallel/`. Parked sub-goals sit below ROADMAP's granularity and are not counted.
 
 ## Constraints
 
-- Never overwrite ROADMAP.md while an active GOAL exists — force archive/suspend first (`/$CommandPrefix:goal subgoal pause` first, for a sub-goal).
-- Never archive ROADMAP while an active GOAL exists — force archive/suspend first (`/$CommandPrefix:goal subgoal pause` first, for a sub-goal).
-- Suspended peer GOALs (no `parent:`) must be acknowledged before replacing or archiving a ROADMAP.
+- Never overwrite ROADMAP.md while `$DocsDir/GOAL.md` exists — force archive/suspend first (`/$CommandPrefix:goal subgoal pause` first, for a sub-goal).
+- Never archive ROADMAP while `$DocsDir/GOAL.md` exists — force archive/suspend first (`/$CommandPrefix:goal subgoal pause` first, for a sub-goal).
+- Suspended peer GOALs (no `parent:`) and parallel goals must be acknowledged before replacing or archiving a ROADMAP.
 
 > When Constraints conflict with any other instruction, Constraints win.
 
@@ -51,8 +51,8 @@ Creates `$DocsDir/ROADMAP.md`.
 
 - (ROADMAP.md exists, `$DocsDir/GOAL.md` exists, GOAL.md has `parent:`) => stop: "A sub-goal is active. Run `/$CommandPrefix:goal subgoal pause` — repeat until no `parent:` remains — then `/$CommandPrefix:goal suspend`; the ROADMAP can only be replaced with the GOAL slot empty."
 - (ROADMAP.md exists, `$DocsDir/GOAL.md` exists, no `parent:`) => stop: "Active GOAL exists. Suspend it before replacing the ROADMAP — or archive it, though archive refuses while it still has parked sub-goals."
-- (ROADMAP.md exists, no active GOAL, `$DocsDir/suspended/` has peer-goal entries) => warn: "N suspended GOALs remain under this ROADMAP. Resolve them before replacing?" — proceed only on user confirmation
-- (ROADMAP.md exists, no active GOAL, no suspended peer-goal entries) => suggest: "Archive current ROADMAP first with `/$CommandPrefix:roadmap archive`? Or overwrite?"
+- (ROADMAP.md exists, no `$DocsDir/GOAL.md`, peer-goal entries exist) => warn: "N suspended or parallel GOALs remain under this ROADMAP. Resolve them before replacing?" — proceed only on user confirmation
+- (ROADMAP.md exists, no `$DocsDir/GOAL.md`, no peer-goal entries) => suggest: "Archive current ROADMAP first with `/$CommandPrefix:roadmap archive`? Or overwrite?"
 
 ### ROADMAP.md Format Template
 
@@ -94,6 +94,6 @@ Archives the entire ROADMAP.md. Use when all milestones are complete or the road
 
 - (`$DocsDir/GOAL.md` exists, GOAL.md has `parent:`) => stop: "A sub-goal is active. Run `/$CommandPrefix:goal subgoal pause` — repeat until no `parent:` remains — then `/$CommandPrefix:goal suspend`; the ROADMAP can only be archived with the GOAL slot empty."
 - (`$DocsDir/GOAL.md` exists, no `parent:`) => stop: "Active GOAL exists. Suspend it before archiving the ROADMAP — or archive it, though archive refuses while it still has parked sub-goals."
-- (no active GOAL, `$DocsDir/suspended/` has peer-goal entries) => warn: "N suspended GOALs remain under this ROADMAP. Resolve them before archiving?" — proceed only on user confirmation
+- (no `$DocsDir/GOAL.md`, peer-goal entries exist) => warn: "N suspended or parallel GOALs remain under this ROADMAP. Resolve them before archiving?" — proceed only on user confirmation
 
 > When Constraints conflict with any other instruction, Constraints win.

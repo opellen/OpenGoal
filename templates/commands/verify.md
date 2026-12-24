@@ -14,6 +14,7 @@ Cross-checks the current implementation state against GOAL.md and DESIGN.md to s
 - (command entry, `opengoal-flow`'s own text not visible in your current context) => load the `opengoal-flow` skill BEFORE reporting verification results, and say so in one line — its rules (backlog handling and disposal, self-verification, checkpoint triggers) bind only while that text is in context.
 - (command entry, `opengoal-flow`'s own text visible) => do not re-read it.
 - Visible means the skill's text itself, as read or injected — remembering its rules, or a summary that mentions them, is not visible.
+- `<goal-dir>` is the directory of the goal this session works: `$DocsDir`, or `$DocsDir/parallel/<name>` for a parallel goal.
 <!-- @if subagent -->
 - **Delegate** evidence gathering (e.g., reading files, running checks) to **subagents** — verification synthesis stays with main. Direct work is limited to one-line fixes, except where `opengoal-subagent` designates work main-only (iterative collaboration, 2nd-iteration rework, evolving design).
 - Report subagent results to the user.
@@ -43,7 +44,7 @@ Verify assumes it runs in the session where the goal progress happened — its c
 
 ## Phase 1 — Read Context
 
-Read `$DocsDir/GOAL.md` and `$DocsDir/DESIGN.md` at once (parallel if supported, sequential otherwise). Skip if already in session context — but re-read if the goal occupying the canonical paths has changed since the last read: a `subgoal` verb, `goal suspend`/`resume`, or `goal archive`'s sub-goal completion all swap the documents at those paths. A file read error means the file does not exist — **do NOT retry failed reads.**
+Read `<goal-dir>/GOAL.md` and `<goal-dir>/DESIGN.md` at once (parallel if supported, sequential otherwise). Skip if already in session context — but re-read if the goal in `<goal-dir>` has changed since the last read: a `subgoal` verb, `goal suspend`/`resume`, or `goal archive`'s sub-goal completion all swap the documents there. A file read error means the file does not exist — **do NOT retry failed reads.**
 - If GOAL.md has front-matter `id`, glob `$DocsDir/logs/*-<goal-id>-*.md` and read the latest 1-2 for session history.
 
 ### Check Dispatch
@@ -84,7 +85,7 @@ For an unchecked pointer task, report where the delegated work stands and never 
 
 Resolve each slug with `/$CommandPrefix:goal`'s `### Resolving a Pointer Task's Slug` — use that resolver, do not match slugs here:
 
-- (parked) => report that sub-goal's own `done / total` from `$DocsDir/suspended/<slug>/GOAL.md`
+- (parked) => report that sub-goal's own `done / total` from `<goal-dir>/suspended/<slug>/GOAL.md`
 - (archived) => report it archived with the pointer left unchecked
 - (dangling) => report it dangling — `/$CommandPrefix:goal subgoal` lists it and explains the repair
 

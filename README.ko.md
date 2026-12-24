@@ -83,7 +83,8 @@ docs/
 ├── BACKLOG.md       ← 우선순위 큐 (최대 3줄, 목표 아카이브 시 정리)
 ├── backlog/          ← 상세 분석(open/) 및 드롭/아카이브 이력(archive/)
 ├── OVERVIEW.md      ← 프로젝트 전체 조망 (필요 시)
-└── suspended/       ← 중단된 목표 및 대기 중인 서브골
+├── suspended/       ← 중단된 목표 및 대기 중인 서브골
+└── parallel/<name>/ ← 병렬 골, 각자 GOAL.md를 따로 가짐 (사용 흐름 참고)
 ```
 
 | 문서 | 질문 | 수명 |
@@ -172,7 +173,7 @@ started: 2026-03-01
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-scout-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-scout.webp" alt="" width="20"/></picture> | `/opgl:scout` | 세션 시작 — 문서를 읽고 현재 상태를 파악한 뒤 다음 행동을 제안 |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-go-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-go.webp" alt="" width="20"/></picture> | `/opgl:go` | 목표 실행 — `GOAL.md`의 다음 태스크부터 순서대로 진행 |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-context-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-context.webp" alt="" width="20"/></picture> | `/opgl:context` | `CONTEXT.md` 생성 및 동기화 |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-goal-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-goal.webp" alt="" width="20"/></picture> | `/opgl:goal` | `GOAL.md` 관리 (init, breakdown, checkpoint, suspend, resume, subgoal, archive) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-goal-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-goal.webp" alt="" width="20"/></picture> | `/opgl:goal` | `GOAL.md` 관리 (init, breakdown, checkpoint, suspend, resume, subgoal, archive). `/opgl:goal parallel init`은 [병렬 골](#두-골을-동시에-진행하기)을 시작합니다 |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-design-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-design.webp" alt="" width="20"/></picture> | `/opgl:design` | `DESIGN.md` 관리 (init, sync, archive) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-roadmap-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-roadmap.webp" alt="" width="20"/></picture> | `/opgl:roadmap` | `ROADMAP.md` 마일스톤 관리 (init, add, archive) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-overview-dark.webp"><img src="https://raw.githubusercontent.com/opellen/opengoal/main/assets/icons/opengoal-icon-overview.webp" alt="" width="20"/></picture> | `/opgl:overview` | `OVERVIEW.md` 프로젝트 전체 조망 관리 |
@@ -298,7 +299,7 @@ AI:  GOAL.md ✓ (3/7 완료) — Task 4, Step 2/3
      이어서 진행: CRDT 동기화 엔진의 충돌 해소.
 ```
 
-커맨드 하나로 필요한 것이 모두 돌아옵니다 — `GOAL.md`와 (만들어 뒀다면) 체크포인트까지. 작업은 처음부터가 아니라 `— Step N/M` 표기 지점부터 바로 이어집니다. 현재 상태를 먼저 확인하고 싶다면 `/opgl:scout`을 실행하면 됩니다.
+커맨드 하나로 필요한 것이 모두 돌아옵니다 — `GOAL.md`와 (만들어 뒀다면) 체크포인트까지. 작업은 처음부터가 아니라 `— Step N/M` 표기 지점부터 바로 이어집니다. 현재 상태를 먼저 확인하고 싶다면 `/opgl:scout`을 실행하면 됩니다. [병렬 골](#두-골을-동시에-진행하기)이 열려 있고 어느 골을 진행하던 중인지가 대화에 남아 있지 않으면, `/opgl:go`는 어느 골을 진행할지 묻습니다.
 
 ### 블로커 대응
 
@@ -336,6 +337,53 @@ AI:  ✓ 서브골 아카이브 완료. Goal A로 복귀 — 포인터 태스크
 ```
 
 골 진행 자체가 완전히 막혀 있다면 서브골 대신 **블로커**로 처리해야 합니다. (위 '블로커 대응' 참고)
+
+### 두 골을 동시에 진행하기
+
+두 번째 세션은 같은 체크아웃에서 다른 골을 진행할 수 있으며, 골 문서를 분리하려는 목적만으로 워크트리를 둘 필요가 없습니다. **병렬 골**은 `docs/GOAL.md`의 골 옆에서 자기 디렉토리인 `docs/parallel/<name>/`에 보관하는 평범한 골입니다.
+
+```
+You: (두 번째 세션) /opgl:goal parallel init "CSV 내보내기 추가"
+AI:  병렬 골 docs/parallel/csv-export/GOAL.md를 시작했습니다. 이제 이 세션은 이 골을 진행합니다.
+
+You: (이후의 세션) /opgl:go
+AI:  이 세션에서 어느 골을 진행할까요? docs/ 또는 docs/parallel/csv-export/
+```
+
+- `/opgl:goal init`은 달라지지 않았습니다. `docs/GOAL.md`를 생성하며, 이미 골이 있으면 중단(suspend), 보관(archive), 취소 중에서 고르도록 제시합니다.
+- `docs/parallel/`에 디렉토리가 있는데 세션이 진행할 골이 정해지지 않았다면, `/opgl:go`, `/opgl:goal`(`init`과 `parallel init` 제외), `/opgl:design`, `/opgl:recap`은 어느 골을 진행할지 묻습니다. `/opgl:go parallel <name>`으로 실행하면 묻지 않습니다.
+- `/opgl:scout`은 아무것도 묻지 않습니다. 세션에 정해진 골이 없으면 `docs/`를 기준으로 보고하고, 그 밖의 열린 골을 하나당 한 줄씩 덧붙입니다.
+- 병렬 골의 체크포인트, 중단한 골, 서브골은 그 골의 디렉토리 안에 남습니다. 블로커가 생기면 별도의 병렬 골로 만들고, 막힌 골은 그 자리에 둡니다.
+- 보관하면 문서는 평소처럼 `docs/archive/goals/`로 옮겨지고, 디렉토리에 파일이 하나도 남지 않으면 디렉토리를 삭제합니다.
+
+**알려진 제약**
+
+- 세션들이 워킹 트리 하나를 함께 쓰기 때문에 두 골의 커밋하지 않은 변경, 테스트 실행, 커밋이 서로 섞입니다. 두 골이 같은 코드를 수정한다면 워크트리를 사용하세요.
+- `CONTEXT.md`와 `BACKLOG.md`는 공유되며, 세션이 오래된 내용을 그대로 가지고 있을 수 있습니다.
+- `docs/parallel/` 아래에 둔 디렉토리는 종류와 관계없이 위의 질문을 발생시킵니다.
+- `docs/GOAL.md`를 저장하거나 다시 주입하는 프로젝트 훅이 있다면, 그 훅은 세션의 골을 따라가야 합니다. 이 부분은 프로젝트가 직접 처리할 몫입니다.
+- 세션이 자기 병렬 골을 보관하고 나면, `/opgl:goal parallel init`이나 `/opgl:goal init`으로 새 골을 시작하기 전까지 그 세션에는 진행할 골이 없습니다. 빠른 모델(예: Haiku 등)은 이 규칙을 지키지 못할 수 있습니다. 그런 경우 이어서 실행한 `/opgl:go`가 `docs/GOAL.md`의 골을 진행하고, 그 뒤에 저장한 체크포인트가 `docs/CHECKPOINT.md`를 덮어씁니다.
+- 업그레이드할 때는 설치된 커맨드와 스킬을 모두 함께 갱신하세요. 설치할 때 사용한 옵션으로 `init`을 다시 실행한 뒤, 첫 덮어쓰기 질문에 `a`로 답하거나 `--force`를 붙이면 됩니다. 기본 응답을 선택하면 예전 파일이 그대로 남습니다.
+
+여러 사람이 함께 쓰는 저장소에서 병렬 골을 사용한다면, CONTEXT.md에 "보관된 골 문서만 커밋한다"는 규칙을 추가하기를 권장합니다. 진행 중인 골 문서를 커밋하면 다른 체크아웃에서 충돌이 생길 수 있기 때문입니다.
+
+**기존 `CONTEXT.md` 갱신**
+
+이전 버전에서 만든 `CONTEXT.md`에는 고정 경로를 적은 세 줄이 남아 있으며, `/opgl:context sync`는 이 줄들을 바꾸지 않습니다. 아래의 기존 줄을 찾아서 (기본 경로 `docs`와 접두사 `opgl` 기준입니다)
+
+```markdown
+- If `docs/GOAL.md` exists, treat it as the top priority.
+- Tasks live in `docs/GOAL.md` `## Tasks`. Front-matter requires an `id` (slug format).
+- Session progress: `/opgl:goal checkpoint` → `docs/CHECKPOINT.md` (overwritten per session).
+```
+
+다음 줄로 바꾸세요.
+
+```markdown
+- The goal this session works is the top priority — `GOAL.md` in `docs/`, or in `docs/parallel/<name>/` for a parallel goal.
+- Tasks live in that `GOAL.md` under `## Tasks`. Front-matter requires an `id` (slug format).
+- Session progress: `/opgl:goal checkpoint` → `CHECKPOINT.md` beside that `GOAL.md` (overwritten per session).
+```
 
 ## 현장에서
 
