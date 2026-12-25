@@ -285,7 +285,7 @@ AI:  GOAL.md ✓ (3/7完了) — タスク4、ステップ2/3
      再開中: CRDT同期エンジンの競合解決。
 ```
 
-コマンドひとつですべてが復元されます — `GOAL.md`、そしてcheckpointを取っていればそれも — 作業は最初からではなく、`— Step N/M`の注記から再開されます。まず状態レポートが欲しい場合は`/opgl:scout`を使ってください。
+コマンドひとつですべてが復元されます — `GOAL.md`、そしてcheckpointを取っていればそれも — 作業は最初からではなく、`— Step N/M`の注記から再開されます。まず状態レポートが欲しい場合は`/opgl:scout`を使ってください。[並行ゴール](#2つのゴールを同時に進める)がある場合、会話からどのゴールかがわからなくなっていると、`/opgl:go`はどのゴールを進めるかを尋ねます。
 
 ### ブロッカーへの対応
 
@@ -323,6 +323,53 @@ AI:  ✓ サブゴールをアーカイブしました。Goal Aに戻ります �
 ```
 
 それなしではゴールが前進できない場合は、代わりにブロッカーとして保留してください — 前述を参照。
+
+### 2つのゴールを同時に進める
+
+ゴールドキュメントを分けるためだけにworktreeを用意しなくても、同じチェックアウトで2つ目のセッションが別のゴールに取り組めます。**並行ゴール**は通常のゴールと同じもので、`docs/GOAL.md`のゴールと並んで、専用のディレクトリ`docs/parallel/<name>/`に置かれます。
+
+```
+You: (2つ目のセッション) /opgl:goal parallel init "Add CSV export"
+AI:  並行ゴール docs/parallel/csv-export/GOAL.md を開始しました。このセッションはこのゴールを進めます。
+
+You: (後のセッション) /opgl:go
+AI:  このセッションではどちらのゴールを進めますか: docs/ と docs/parallel/csv-export/ のどちらですか?
+```
+
+- `/opgl:goal init`はこれまでと変わりません。`docs/GOAL.md`を作成し、すでにゴールがある場合はsuspend / archive / cancelを提示します。
+- `docs/parallel/`にディレクトリがあり、セッションのゴールが不明な間は、`/opgl:go`、`/opgl:goal`(`init`と`parallel init`を除く)、`/opgl:design`、`/opgl:recap`がどのゴールを進めるかを尋ねます。`/opgl:go parallel <name>`を使うと、この質問は省略されます。
+- `/opgl:scout`は何も尋ねません。セッションにまだゴールがなければ`docs/`について報告し、ほかの未完了のゴールはそれぞれ1行ずつ追加します。報告されるどのゴールにも、全タスク数に対する完了数と次のタスクが示されます。
+- 並行ゴールのcheckpoint、サスペンドしたゴール、サブゴールは、そのゴールのディレクトリ内に置かれます。ブロッカーには専用の並行ゴールを作り、ブロックされたゴールはそのままの場所に残ります。
+- アーカイブすると、ドキュメントは通常どおり`docs/archive/goals/`へ移動し、ディレクトリにファイルが残っていなければディレクトリは削除されます。
+
+**既知の制限**
+
+- セッション同士は1つの作業ツリーを共有するため、2つのゴールの未コミットの変更、テスト実行、コミットが混ざります。2つのゴールが同じコードを編集する場合は、worktreeを使ってください。
+- `CONTEXT.md`と`BACKLOG.md`は共有されるため、セッションが古い内容を保持していることがあります。
+- `docs/parallel/`の下にディレクトリを置くと、どんなものでもこの質問が発生します。
+- `docs/GOAL.md`を保存または再注入するプロジェクトのフックは、セッションのゴールに追従する必要があります。その対応はプロジェクト側で行うものです。
+- セッションが自分の並行ゴールをアーカイブすると、`/opgl:goal parallel init`か`/opgl:goal init`で新しいゴールを開始するまで、そのセッションにはゴールがありません。高速なモデル(Haikuなど)はこれを守れないことがあります。次の`/opgl:go`が`docs/GOAL.md`のゴールを拾い、その後に保存したcheckpointが`docs/CHECKPOINT.md`を上書きする可能性があります。
+- アップグレードするときは、インストール済みのすべてのコマンドとスキルをまとめて更新してください。インストール時と同じオプションで`init`をもう一度実行し、最初の上書き確認で`a`と答えるか、`--force`を指定します。デフォルトの回答では古いファイルが残ります。
+
+複数人で共有するリポジトリでは、アーカイブ済みのゴールドキュメントだけをコミットするというルールをCONTEXT.mdに追加することをおすすめします。進行中のゴールドキュメントをコミットすると、ほかのチェックアウトでコンフリクトが起きることがあります。
+
+**既存の`CONTEXT.md`の更新**
+
+以前のバージョンで作成した`CONTEXT.md`には、固定パスを指定する3行が残っており、`/opgl:context sync`はそれらを置き換えません。次の行(デフォルトの`docs`パスと`opgl`プレフィックスの場合)を置き換えてください。
+
+```markdown
+- If `docs/GOAL.md` exists, treat it as the top priority.
+- Tasks live in `docs/GOAL.md` `## Tasks`. Front-matter requires an `id` (slug format).
+- Session progress: `/opgl:goal checkpoint` → `docs/CHECKPOINT.md` (overwritten per session).
+```
+
+置き換え後の内容は次のとおりです。
+
+```markdown
+- The goal this session works is the top priority — `GOAL.md` in `docs/`, or in `docs/parallel/<name>/` for a parallel goal.
+- Tasks live in that `GOAL.md` under `## Tasks`. Front-matter requires an `id` (slug format).
+- Session progress: `/opgl:goal checkpoint` → `CHECKPOINT.md` beside that `GOAL.md` (overwritten per session).
+```
 
 ## 実際の現場では
 

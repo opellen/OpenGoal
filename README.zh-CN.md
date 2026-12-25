@@ -298,7 +298,8 @@ AI:  GOAL.md ✓（3/7 已完成） — Task 4，Step 2/3
 
 一条命令就能把一切找回来——`GOAL.md`，以及你保存过的 checkpoint（如果有的话）——
 工作会从 `— Step N/M` 这个标注处继续，而不是从头开始。如果想先看一份状态报告，
-用 `/opgl:scout`。
+用 `/opgl:scout`。当存在[并行目标](#同时推进两个目标)时，如果对话中已经看不出本会话
+处理的是哪个目标，`/opgl:go` 会询问要处理哪一个。
 
 ### 处理阻塞项
 
@@ -343,6 +344,69 @@ AI:  ✓ sub-goal 已归档。回到目标 A —— 对应的指针任务已勾�
 ```
 
 如果没有它目标就完全无法推进，那就应该把它当作阻塞项处理——参见上文。
+
+### 同时推进两个目标
+
+第二个会话可以在同一个检出目录（checkout）里处理另一个目标，无需仅仅为了把目标文档
+分开而保留一个 worktree。**并行目标**就是一个普通的目标，只是保存在自己单独的目录
+`docs/parallel/<name>/` 中，与 `docs/GOAL.md` 处的目标并存。
+
+```
+You:（第二个会话） /opgl:goal parallel init "添加 CSV 导出功能"
+AI:  已启动并行目标 docs/parallel/csv-export/GOAL.md。本会话现在处理这个目标。
+
+You:（之后的某个会话） /opgl:go
+AI:  本会话要处理哪个目标：docs/ 还是 docs/parallel/csv-export/？
+```
+
+- `/opgl:goal init` 的行为不变：它创建 `docs/GOAL.md`，如果那里已经有目标，则提供
+  suspend / archive / cancel 三个选项。
+- 当 `docs/parallel/` 中存在目录、而本会话的目标尚不明确时，`/opgl:go`、`/opgl:goal`
+  （`init` 和 `parallel init` 除外）、`/opgl:design` 和 `/opgl:recap` 会询问要处理哪一个。
+  `/opgl:go parallel <name>` 可以跳过这个问题。
+- `/opgl:scout` 什么都不问。除非本会话已经有了目标，否则它报告的是 `docs/` 中的目标，
+  并为其他每个尚未结束的目标各加一行。它报告的每个目标都会附上已完成任务数与任务
+  总数，以及下一个任务。
+- 并行目标的 checkpoint、被中止的目标和子目标都保留在它自己的目录里。遇到阻塞项时，
+  会为它单独开一个并行目标，被阻塞的目标则原地不动。
+- 归档时照常把文档移到 `docs/archive/goals/`，当目录中不再剩下任何文件时，将该目录删除。
+
+**已知限制**
+
+- 各个会话共用一个工作树，因此两个目标的未提交改动、测试运行和提交会混在一起。当两个
+  目标要修改同一处代码时，请使用 worktree。
+- `CONTEXT.md` 和 `BACKLOG.md` 是共享的，某个会话手里的副本可能已经过时。
+- `docs/parallel/` 下放置的任何目录都会触发上述询问。
+- 如果项目中有钩子负责保存或重新注入 `docs/GOAL.md`，它必须跟随会话的目标。这件事由
+  项目自行处理。
+- 会话归档了自己的并行目标之后，就处于没有目标的状态，直到用 `/opgl:goal parallel init`
+  或 `/opgl:goal init` 启动一个新目标。速度优先的模型（例如 Haiku）可能无法遵守这一点：
+  下一次 `/opgl:go` 可能会接手 `docs/GOAL.md` 处的目标，此后保存的 checkpoint 会覆盖
+  `docs/CHECKPOINT.md`。
+- 升级时，请把已安装的命令和技能全部一起更新：用安装时的选项再次运行 `init`，并在第一个
+  覆盖提示处回答 `a`，或者传入 `--force`。默认回答会保留旧文件。
+
+在多人共享的仓库中，我们建议在 CONTEXT.md 里添加一条规则：只提交已归档的目标文档。
+提交仍在进行中的目标文档，可能会在其他检出目录中引发冲突。
+
+**更新已有的 `CONTEXT.md`**
+
+由早期版本创建的 `CONTEXT.md` 中保留着三行写死路径的内容，而 `/opgl:context sync`
+不会替换它们。请把下面这几行（按默认的 `docs` 路径和 `opgl` 前缀显示）：
+
+```markdown
+- If `docs/GOAL.md` exists, treat it as the top priority.
+- Tasks live in `docs/GOAL.md` `## Tasks`. Front-matter requires an `id` (slug format).
+- Session progress: `/opgl:goal checkpoint` → `docs/CHECKPOINT.md` (overwritten per session).
+```
+
+替换为：
+
+```markdown
+- The goal this session works is the top priority — `GOAL.md` in `docs/`, or in `docs/parallel/<name>/` for a parallel goal.
+- Tasks live in that `GOAL.md` under `## Tasks`. Front-matter requires an `id` (slug format).
+- Session progress: `/opgl:goal checkpoint` → `CHECKPOINT.md` beside that `GOAL.md` (overwritten per session).
+```
 
 ## 实践案例
 

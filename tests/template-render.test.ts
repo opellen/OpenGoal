@@ -58,8 +58,8 @@ const FIXED_PATH_ALLOWED: Record<string, string[]> = {
   [command("verify")]: [],
   [command("recap")]: [],
   [command("scout")]: [
-    "and of `docs/GOAL.md` when `<goal-dir>` is another directory",
-    "or the goal at `docs/GOAL.md`",
+    "and `docs/GOAL.md` and each `docs/suspended/*/GOAL.md` when `<goal-dir>` is another directory",
+    "the goal at `docs/GOAL.md`, or one suspended under `docs/suspended/`",
   ],
   [skill("opengoal-flow")]: [],
   [skill("opengoal-subagent")]: [],

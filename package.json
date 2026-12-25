@@ -1,6 +1,6 @@
 {
   "name": "@opellen/opengoal",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Goal-centric AI harness. Plain markdown, zero runtime — nothing runs but your agent.",
   "type": "module",
   "license": "MIT",

@@ -23,7 +23,7 @@ tags: [workflow, opengoal, scout]
 - Perform analysis and implementation tasks directly.
 - Report results to the user.
 <!-- @endif -->
-- Report status based solely on docs files read during initialization — this includes the `<goal-dir>/suspended/*/GOAL.md` front-matter reads in step 2 below and, when a pointer task needs resolving, listing `$DocsDir/archive/goals/` and reading a matching directory's GOAL.md front-matter (the resolver's `parent:` check) — do not read other files proactively.
+- Report status based solely on docs files read during initialization — this includes the `<goal-dir>/suspended/*/GOAL.md` reads in step 2 below and, when a pointer task needs resolving, listing `$DocsDir/archive/goals/` and reading a matching directory's GOAL.md front-matter (the resolver's `parent:` check) — do not read other files proactively.
 - Keep suggestions to 1-2 lines — follow the user's direction if they want something different.
 - Skip suggestions if the user starts with a specific task instruction.
 - GOAL.md tasks are always the unit of progress — DESIGN.md is a reference document, not a progress tracker.
@@ -38,15 +38,15 @@ tags: [workflow, opengoal, scout]
 1. Read all of these files at once (parallel if supported, sequential otherwise):
    - `$DocsDir/CONTEXT.md`, `<goal-dir>/GOAL.md`, `<goal-dir>/DESIGN.md`, `<goal-dir>/PLAN.md`, `$DocsDir/ROADMAP.md`, `<goal-dir>/CHECKPOINT.md`
    - A file read error means the file does not exist — mark it as "not present" and move on. **Do NOT retry failed reads.**
-2. Always check for suspended goals by listing `<goal-dir>/suspended/` (this can be a separate call only if needed), and read the front-matter of each `<goal-dir>/suspended/*/GOAL.md` — the same read `goal.md`'s `resume` candidate list and `subgoal`'s Lineage Validation already perform. This is what surfaces a parked parent or sibling even while a sub-goal is the active GOAL.md. Also list `$DocsDir/parallel/` and read the front-matter of each `$DocsDir/parallel/*/GOAL.md`, and of `$DocsDir/GOAL.md` when `<goal-dir>` is another directory.
+2. Always check for suspended goals by listing `<goal-dir>/suspended/` (this can be a separate call only if needed), and read each `<goal-dir>/suspended/*/GOAL.md`. This is what surfaces a parked parent or sibling even while a sub-goal is the active GOAL.md. Also list `$DocsDir/parallel/` and read each `$DocsDir/parallel/*/GOAL.md`, and `$DocsDir/GOAL.md` and each `$DocsDir/suspended/*/GOAL.md` when `<goal-dir>` is another directory.
 3. If no GOAL.md exists, also read `$DocsDir/BACKLOG.md` (skip this read when a GOAL is active).
-4. Report status based solely on the above files, then suggest the next action based on the dispatch rules below.
+4. Report status based solely on the above files — for each goal, its top-level tasks as done/total and its next incomplete task — then suggest the next action based on the dispatch rules below.
    - (the active goal has `parent:`, or a suspended goal's front-matter has `parent:` equal to the active goal's `id`) => report the four kinds `goal.md`'s `subgoal list` uses: **Active scope** (the active goal's `id`, and its `parent:` if present); **Parked sub-goals of this lineage** (children of the active goal, and siblings sharing its `parent:`); **the parent**, shown only when the active goal has `parent:`, together with its return promise — it comes back automatically when this sub-goal completes via `/$CommandPrefix:goal archive`, or immediately via `/$CommandPrefix:goal subgoal pause`; **Unrelated peer goals** (suspended goals outside this lineage).
    - (no active GOAL.md, a suspended goal carries `parent:`) => group the parked sub-goals under their `parent:` alongside the peer goals, so the lineage is visible before `/$CommandPrefix:goal resume` runs.
    - (otherwise) => no lineage grouping; report suspended goals per State Dispatch below, unchanged. This suppresses the four-kind presentation only — it never suppresses the goals themselves.
    - (a `→ subgoal: <slug>` pointer task in GOAL.md resolves to **dangling** per `/$CommandPrefix:goal`'s `### Resolving a Pointer Task's Slug`) => report it as a repairable inconsistency, not an error. Use that resolver; do not match slugs here.
    - (DESIGN.md's or CHECKPOINT.md's front-matter `goal-id` — or PLAN.md's, when it carries one — differs from GOAL.md's `id`) => report it as a repairable inconsistency: an interrupted `suspend`/`resume`/`archive` move left another goal's document in `<goal-dir>`. Report only; do not repair.
-   - (an open goal lives outside `<goal-dir>` — a directory under `$DocsDir/parallel/`, or the goal at `$DocsDir/GOAL.md`) => add one line for each: its path, and its `id` and `goal` when it holds a GOAL.md.
+   - (an open goal lives outside `<goal-dir>` — a directory under `$DocsDir/parallel/`, the goal at `$DocsDir/GOAL.md`, or one suspended under `$DocsDir/suspended/`) => add one line for each: its path, and its `id` and `goal` when it holds a GOAL.md.
 
 ## State Dispatch
 

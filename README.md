@@ -366,7 +366,7 @@ AI:  Which goal should this session work: docs/ or docs/parallel/csv-export/?
 
 - `/opgl:goal init` is unchanged: it creates `docs/GOAL.md`, and offers suspend / archive / cancel when a goal is already there.
 - While `docs/parallel/` holds directories and the session's goal is not known, `/opgl:go`, `/opgl:goal` (other than `init` and `parallel init`), `/opgl:design` and `/opgl:recap` ask which one to work. `/opgl:go parallel <name>` skips the question.
-- `/opgl:scout` asks nothing. It reports on `docs/` unless the session already has a goal, and adds one line for each other open goal.
+- `/opgl:scout` asks nothing. It reports on `docs/` unless the session already has a goal, and adds one line for each other open goal. Every goal it reports comes with its tasks done out of the total and its next task.
 - Checkpoints, suspended goals and sub-goals of a parallel goal stay in its directory. A blocker gets a parallel goal of its own, and the blocked goal stays where it is.
 - Archiving moves the documents to `docs/archive/goals/` as usual and removes the directory once no file is left in it.
 
