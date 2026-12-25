@@ -3,7 +3,7 @@
 import { resolve } from "node:path";
 import { existsSync } from "node:fs";
 import { install, dryRun, detectStale, removeStale } from "./installer.js";
-import { DEFAULT_PREFIX, type OpenGoalConfig } from "./templates.js";
+import { DEFAULT_PREFIX, OPENGOAL_VERSION, type OpenGoalConfig } from "./templates.js";
 import { PLATFORM_IDS, DEFAULT_PLATFORM, isValidPlatform, detectInstalledPlatforms, getAdapters } from "./platforms/index.js";
 import { showWelcome } from "./ui/welcome.js";
 import { selectPlatforms } from "./prompts/platform-select.js";
@@ -33,6 +33,7 @@ Options:
   --force           Overwrite existing files without prompting
   -y, --yes         Auto-confirm with detected platforms (skip interactive selection)
   --dry-run         Preview without writing files
+  -v, --version     Show the opengoal version
   -h, --help        Show this help
 
 Commands:
@@ -57,6 +58,7 @@ function parseArgs(argv: string[]): {
   yes: boolean;
   dryRun: boolean;
   help: boolean;
+  version: boolean;
 } {
   let command: string | null = null;
   const positional: string[] = [];
@@ -73,11 +75,14 @@ function parseArgs(argv: string[]): {
   let yes = false;
   let isDryRun = false;
   let help = false;
+  let version = false;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "-h" || arg === "--help") {
       help = true;
+    } else if (arg === "-v" || arg === "--version") {
+      version = true;
     } else if (arg === "--docs") {
       const next = argv[++i];
       if (!next) {
@@ -165,7 +170,7 @@ function parseArgs(argv: string[]): {
     }
   }
 
-  return { command, positional, docsDir, codebaseDir, tools, subagent, root, prefix, prefixExplicit, fromPrefix, fromPrefixExplicit, force, yes, dryRun: isDryRun, help };
+  return { command, positional, docsDir, codebaseDir, tools, subagent, root, prefix, prefixExplicit, fromPrefix, fromPrefixExplicit, force, yes, dryRun: isDryRun, help, version };
 }
 
 async function runExtend(args: {
@@ -225,6 +230,11 @@ async function runExtend(args: {
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
+
+  if (args.version) {
+    console.log(OPENGOAL_VERSION);
+    return;
+  }
 
   if (args.help || !args.command) {
     printUsage();
@@ -326,6 +336,10 @@ async function main(): Promise<void> {
         console.log(`  ${chalk.dim("~")} ${file}`);
       }
     }
+  }
+
+  if (result.files.length > 0) {
+    console.log("\n" + t("cli.installedVersion").replace("{version}", OPENGOAL_VERSION));
   }
 
   console.log("\n" + title(t("cli.nextSteps")));

@@ -66,6 +66,7 @@ opengoal init --force               # 기존 파일 덮어쓰기
 opengoal init --dry-run             # 설치될 파일 목록 미리보기
 opengoal init --prefix <name>       # 슬래시 커맨드 접두사 변경 (기본값: opgl)
 opengoal init --from-prefix <name>  # 이전 접두사로 생성된 커맨드 파일 정리
+opengoal --version                  # CLI 버전 표시
 ```
 
 `--tools`는 `Claude Code`, `Cursor`, `Windsurf` 외 [20여 개 도구](docs/supported-tools.md)를 지원합니다.

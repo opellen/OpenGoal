@@ -69,6 +69,7 @@ opengoal init --force               # Overwrite existing files
 opengoal init --dry-run             # Preview files to install
 opengoal init --prefix <name>       # Slash-command prefix (default: opgl)
 opengoal init --from-prefix <name>  # Clean up command files left by a previous prefix
+opengoal --version                  # Show the CLI version
 ```
 
 `--tools`は`Claude Code`、`Cursor`、`Windsurf`など[20以上のツール](docs/supported-tools.md)を対象にできます。

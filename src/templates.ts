@@ -8,9 +8,9 @@ import { skillInstallPath, formatSkill } from "./skills/generate.js";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = join(__dirname, "..", "templates");
 
-// Installed CLI version — injected into skill metadata.generatedBy.
+// Installed CLI version — shown by the CLI and injected into skill metadata.generatedBy.
 // Read once at module load from the shipped package.json.
-const OPENGOAL_VERSION: string = (() => {
+export const OPENGOAL_VERSION: string = (() => {
   try {
     const pkg = JSON.parse(
       readFileSync(join(__dirname, "..", "package.json"), "utf-8"),

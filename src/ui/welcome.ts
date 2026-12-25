@@ -1,6 +1,7 @@
 import chalk from "chalk";
 import { OPENGOAL_LOGO, OPENGOAL_LOGO_HEIGHT, OPENGOAL_LOGO_WIDTH } from "./ascii-logo.js";
 import { t } from "../i18n/index.js";
+import { OPENGOAL_VERSION } from "../templates.js";
 import { structure, goal, title } from "./colors.js";
 
 export async function showWelcome(): Promise<void> {
@@ -15,9 +16,9 @@ export async function showWelcome(): Promise<void> {
   await waitForEnter();
 }
 
-function buildScreen(compact: boolean): string[] {
+export function buildScreen(compact: boolean): string[] {
   const rightLines = [
-    title("OpenGoal"),
+    title("OpenGoal") + " " + chalk.dim(`v${OPENGOAL_VERSION}`),
     chalk.dim(t("welcome.tagline")),
     "",
     chalk.dim(t("welcome.setsUp")),

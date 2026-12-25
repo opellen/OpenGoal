@@ -75,6 +75,7 @@ opengoal init --force               # 覆盖已存在的文件
 opengoal init --dry-run             # 预览将要安装的文件
 opengoal init --prefix <name>       # 斜杠命令前缀（默认：opgl）
 opengoal init --from-prefix <name>  # 清理旧前缀遗留下的命令文件
+opengoal --version                  # 显示 CLI 版本
 ```
 
 `--tools` 支持 `Claude Code`、`Cursor`、`Windsurf`，以及[另外 20 多种工具](docs/supported-tools.md)。

@@ -3,8 +3,12 @@ import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, mkdirSync
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
+import { buildScreen } from "../src/ui/welcome.js";
 
 const CLI_PATH = join(import.meta.dirname, "..", "dist", "cli.js");
+const VERSION: string = JSON.parse(
+  readFileSync(join(import.meta.dirname, "..", "package.json"), "utf-8"),
+).version;
 
 describe("CLI E2E", () => {
   let tempDir: string;
@@ -47,6 +51,23 @@ describe("CLI E2E", () => {
     expect(output).toContain("--tools");
     expect(output).toContain("--prefix");
     expect(output).toContain("--from-prefix");
+  });
+
+  it.each(["--version", "-v"])("prints only the version with %s", (flag) => {
+    expect(run(flag).trim()).toBe(VERSION);
+  });
+
+  it.each([true, false])("shows the version on the welcome screen (compact=%s)", (compact) => {
+    const line = buildScreen(compact).find((l) => l.includes("OpenGoal"));
+    expect(line).toContain(`v${VERSION}`);
+  });
+
+  it("names the installed version in the summary, unless nothing was written", () => {
+    const message = `Installed OpenGoal ${VERSION}`;
+    const first = run("init", "--yes");
+    expect(first).toContain(message);
+    expect(first.indexOf(message)).toBeLessThan(first.indexOf("What's next"));
+    expect(run("init", "--yes")).not.toContain(message);
   });
 
   it("previews Antigravity skill paths and offers legacy .agent cleanup", () => {
